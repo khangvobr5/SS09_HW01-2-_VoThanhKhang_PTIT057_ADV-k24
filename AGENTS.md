@@ -5,6 +5,7 @@
 - `node scripts/try.js books`: chạy thử lệnh xem danh sách sách trên bản sao dữ liệu với hôm nay là 18/12/2026.
 - `node scripts/try.js overdue`: chạy thử lệnh xem phiếu quá hạn trên bản sao dữ liệu.
 - `node scripts/try.js borrow S03 BD05 + books`: chạy nhiều lệnh nối bằng `+` trên cùng một bản sao dữ liệu.
+- `node scripts/try.js search mang`: chạy thử lệnh tìm sách không dấu trên bản sao dữ liệu.
 - `node src/app.js`: điểm vào CLI thuần Node (CommonJS), nhận tham số dòng lệnh; thử lệnh ghi dữ liệu luôn dùng `scripts/try.js`.
 
 ## Cấu trúc thư mục

@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên, tác giả hoặc mã',
 ];
 
 function normalizeCode(value) {
@@ -111,6 +112,39 @@ function handleOverdue() {
   return { code: 0, lines };
 }
 
+function normalizeSearchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
+
+function handleSearch(args) {
+  const rawQuery = args.join(' ').trim();
+  if (!rawQuery) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+  }
+  const keyword = normalizeSearchText(rawQuery);
+  const books = readData('books');
+  const loans = readData('loans');
+  const matches = books.filter(book => {
+    const haystack = [book.code, book.name, book.author].map(normalizeSearchText);
+    return haystack.some(field => field.includes(keyword));
+  });
+  if (!matches.length) {
+    return { code: 0, lines: [`Không tìm thấy sách với từ khóa "${rawQuery}"`] };
+  }
+  const lines = matches.map(book => {
+    const available = countAvailableCopies(normalizeCode(book.code), loans, book.copies);
+    const status = available > 0 ? `còn ${available}/${book.copies}` : `hết (0/${book.copies})`;
+    return `${book.code} | ${book.name} | ${book.author} | ${status}`;
+  });
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -119,6 +153,7 @@ function run(params) {
   if (command === 'borrow') return handleBorrow(args);
   if (command === 'return') return handleReturn(args);
   if (command === 'overdue') return handleOverdue();
+  if (command === 'search') return handleSearch(args);
   return { code: 1, errors: USAGE };
 }
 
