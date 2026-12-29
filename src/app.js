@@ -96,6 +96,21 @@ function handleReturn(args) {
   return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${suffix}`] };
 }
 
+function handleOverdue() {
+  const currentDate = today();
+  const overdueLoans = readData('loans')
+    .filter(loan => loan.return_date === null && loan.due_date < currentDate)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.code.localeCompare(b.code));
+  if (!overdueLoans.length) {
+    return { code: 0, lines: ['Không có phiếu quá hạn'] };
+  }
+  const lines = overdueLoans.map(loan => {
+    const lateDays = daysBetween(loan.due_date, currentDate);
+    return `${loan.code} | ${loan.book} | ${loan.reader} | hạn ${formatDate(loan.due_date)} | trễ ${lateDays} ngày`;
+  });
+  return { code: 0, lines };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -103,6 +118,7 @@ function run(params) {
   if (command === 'books') return handleBooks();
   if (command === 'borrow') return handleBorrow(args);
   if (command === 'return') return handleReturn(args);
+  if (command === 'overdue') return handleOverdue();
   return { code: 1, errors: USAGE };
 }
 
