@@ -1,5 +1,7 @@
 // Thư viện câu lạc bộ đọc sách. Chạy: node src/app.js <lệnh> [tham số]
 // Hợp đồng các lệnh (kết quả in ra, câu lỗi, mã thoát): docs/contract.md.
+const { readData } = require('./store');
+
 const USAGE = [
   'Cách dùng:',
   '  node src/app.js books                           danh sách sách và số bản còn',
@@ -8,10 +10,31 @@ const USAGE = [
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
 ];
 
+function normalizeCode(value) {
+  return String(value || '').trim().toUpperCase();
+}
+
+function countAvailableCopies(bookCode, loans, totalCopies) {
+  const borrowed = loans.filter(loan => loan.return_date === null && normalizeCode(loan.book) === bookCode).length;
+  return totalCopies - borrowed;
+}
+
+function formatBookLine(book, loans) {
+  const available = countAvailableCopies(normalizeCode(book.code), loans, book.copies);
+  return `${book.code} | ${book.name} | ${book.author} | còn ${available}/${book.copies}`;
+}
+
+function handleBooks() {
+  const books = readData('books');
+  const loans = readData('loans');
+  return { code: 0, lines: books.map(book => formatBookLine(book, loans)) };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
-// Chưa làm lệnh nào: lệnh nào cũng trả cách dùng, mã thoát 1.
 function run(params) {
+  const [command] = params;
+  if (command === 'books') return handleBooks();
   return { code: 1, errors: USAGE };
 }
 
